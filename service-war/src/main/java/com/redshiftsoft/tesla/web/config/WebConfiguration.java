@@ -14,17 +14,19 @@ import com.redshiftsoft.util.PasswordHashLogic;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.access.expression.method.DefaultMethodSecurityExpressionHandler;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.web.servlet.config.annotation.DefaultServletHandlerConfigurer;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+@Configuration
 @EnableWebSecurity
-@EnableGlobalMethodSecurity(prePostEnabled = true, order = 1)
+@EnableMethodSecurity
 @EnableWebMvc
 @EnableScheduling
 @Import({DAOConfiguration.class, TeslaWebClientConfiguration.class})
@@ -61,7 +63,7 @@ public class WebConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
-    public DefaultMethodSecurityExpressionHandler bean() {
+    public static DefaultMethodSecurityExpressionHandler bean() {
         DefaultMethodSecurityExpressionHandler h = new DefaultMethodSecurityExpressionHandler();
         // Spring expects role names to start with "ROLE_" by default.
         h.setDefaultRolePrefix("");

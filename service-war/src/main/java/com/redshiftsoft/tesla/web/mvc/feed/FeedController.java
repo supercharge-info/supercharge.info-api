@@ -3,16 +3,16 @@ package com.redshiftsoft.tesla.web.mvc.feed;
 import com.redshiftsoft.tesla.dao.changelog.ChangeLogDAO;
 import com.redshiftsoft.tesla.dao.dbinfo.DBInfoDAO;
 import com.redshiftsoft.tesla.web.mvc.CachingHandler;
-import com.sun.syndication.feed.synd.*;
-import com.sun.syndication.io.FeedException;
-import com.sun.syndication.io.SyndFeedOutput;
+import com.rometools.rome.feed.synd.*;
+import com.rometools.rome.io.FeedException;
+import com.rometools.rome.io.SyndFeedOutput;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 
-import javax.annotation.PostConstruct;
-import javax.annotation.Resource;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
@@ -65,7 +65,7 @@ public class FeedController {
         feed.setDescription(FEED_DESCRIPTION);
         feed.setPublishedDate(feedEntries.get(0).getPublishedDate());
         feed.setLinks(LINKS);
-        feed.setEntries(feedEntries);
+        feed.setEntries(new ArrayList<>(feedEntries));
 
         return feed;
     }

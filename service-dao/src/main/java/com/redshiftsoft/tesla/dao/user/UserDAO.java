@@ -4,7 +4,7 @@ import com.redshiftsoft.tesla.dao.BaseDAO;
 import com.redshiftsoft.util.RandomUtils;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 
 @Component
 public class UserDAO extends BaseDAO {

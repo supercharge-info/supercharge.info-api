@@ -10,7 +10,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -43,10 +43,12 @@ public class AddressDAO_UT {
     }
 
     @Test
-    public void update() {
+    public void update() throws InterruptedException {
         // given
         Address addressIn = testSiteCreator.randomAddress();
         addressDAO.insert(addressIn);
+        // Make sure the updates get a later modified date than the insert
+        Thread.sleep(5);
 
         // when
         addressDAO.update(Address.copyOf(addressIn));

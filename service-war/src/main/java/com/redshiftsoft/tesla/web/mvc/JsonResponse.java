@@ -2,7 +2,7 @@ package com.redshiftsoft.tesla.web.mvc;
 
 import com.google.common.collect.Lists;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 public class JsonResponse {

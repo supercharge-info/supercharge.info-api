@@ -5,7 +5,7 @@ import com.redshiftsoft.tesla.dao.login.LoginResult;
 import com.redshiftsoft.tesla.dao.login.LoginType;
 import com.redshiftsoft.tesla.dao.user.User;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * This class exists because the constructor of LoginAttempt is a bit unwieldy.  The factory methods can't be in

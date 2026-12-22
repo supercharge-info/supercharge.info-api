@@ -6,6 +6,7 @@ apt-get upgrade
 
 # Update timezone
 dpkg-reconfigure tzdata
+locale-gen en_US.UTF-8
 
 # Set hostname
 echo "super01.supercharge.info" > /etc/hostname
@@ -13,7 +14,7 @@ echo "super01.supercharge.info" > /etc/hostname
 #-------------------------------------------------------------------------------------
 # java
 #-------------------------------------------------------------------------------------
-apt install sudo apt install openjdk-14-jre-headless
+apt install openjdk-25-jre-headless ca-certificates-java
 
 
 #-------------------------------------------------------------------------------------
@@ -36,9 +37,9 @@ usermod -a -G www-data tomcat_test
 #-------------------------------------------------------------------------------------
 # tomcat
 #-------------------------------------------------------------------------------------
-wget https://downloads.apache.org/tomcat/tomcat-9/v9.0.45/bin/apache-tomcat-9.0.45.tar.gz
-tar -xvf apache-tomcat-9.0.45.tar.gz
-ln -fs -T apache-tomcat-9.0.45 latest
+wget https://downloads.apache.org/tomcat/tomcat-11/v11.0.30/bin/apache-tomcat-11.0.30.tar.gz
+tar -xvf apache-tomcat-11.0.30.tar.gz
+ln -fs -T apache-tomcat-11.0.30 latest
 
 rm -rf latest/webapps/examples/
 rm -rf latest/webapps/docs/
@@ -83,7 +84,7 @@ sudo -u postgres psql postgres
 
 
 #-------------------------------------------------------------------------------------
-# Postgres - backup cron
+# Postgres - daily backups (systemd timers)
 #-------------------------------------------------------------------------------------
 
 mkdir /home/tomcat/database-backup
@@ -92,11 +93,20 @@ mkdir /home/tomcat_test/database-backup
 chown tomcat:tomcat /home/tomcat/database-backup
 chown tomcat_test:tomcat_test /home/tomcat_test/database-backup
 
-# daily database backup
-35 23 * * * pg_dump postgres --schema=supercharge | gzip > /home/tomcat/database-backup/supercharge-prod-$(date --iso).sql.gz
-36 23 * * * pg_dump test     --schema=supercharge | gzip > /home/tomcat_test/database-backup/supercharge-test-$(date --iso).sql.gz
-37 23 * * * find /home/tomcat/database-backup/      -mtime +60 -delete
-38 23 * * * find /home/tomcat_test/database-backup/ -mtime +30 -delete
+# Daily at 23:35 UTC (prod, kept 60 days) and 23:45 UTC (test, kept 30 days).
+# Files: supercharge-prod-YYYY-MM-DD.sql.gz / supercharge-test-YYYY-MM-DD.sql.gz,
+# owned by tomcat / tomcat_test and readable only by them.
+# This replaces the old crontab entries for the backups, so remove those.
+install -o root -g root -m 755 config/usr/local/sbin/supercharge-db-backup /usr/local/sbin/
+install -o root -g root -m 644 config/etc/systemd/system/supercharge-backup-*.service /etc/systemd/system/
+install -o root -g root -m 644 config/etc/systemd/system/supercharge-backup-*.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now supercharge-backup-prod.timer supercharge-backup-test.timer
+
+# Check: run once now, then look at the result and the schedule.
+systemctl start supercharge-backup-prod.service supercharge-backup-test.service
+journalctl -u supercharge-backup-prod -u supercharge-backup-test -n 20
+systemctl list-timers 'supercharge-backup-*'
 
 
 
@@ -123,13 +133,4 @@ systemctl restart apache2
 # Apache SSL
 #-------------------------------------------------------------------------------------
 
-apt-get install cerbot
-
-# certificate renewal
-30 13 * * * certbot -n --apache --domain supercharge.info
-
-
-
-
-
-
+apt install certbot python3-certbot-dns-cloudflare python3-certbot-apache

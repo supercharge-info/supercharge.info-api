@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
 import helpers
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from email.message import EmailMessage
+from zoneinfo import ZoneInfo
+
+# Report periods are based on the date in US Eastern time, whatever the
+# time zone of the machine running this script.
+REPORT_TIME_ZONE = ZoneInfo('America/New_York')
+
+def today():
+    return datetime.now(REPORT_TIME_ZONE).date()
 
 def inPeriod(dateStr):
     d = date.fromisoformat(dateStr)
@@ -23,7 +31,7 @@ def formatStats(data, option=''):
             lines.append('\u2022 \U0001F4C8 {} site{} expanded by {} stall{}'
                  .format(data['expanded'], 's' if data['expanded'] != 1 else '', data['expandedStalls'], 's' if data['expandedStalls'] != 1 else ''))
         if data['expanding'] != 0:
-            lines.append('\u2022 \U000026A0 {} site{} began expansion'.format(data['expanding'], 's' if data['expanding'] != 1 else ''))
+            lines.append('\u2022 \U000026A0\uFE0F {} site{} began expansion'.format(data['expanding'], 's' if data['expanding'] != 1 else ''))
         lines.append('\u2022 \U0001F6A7 {} site{} began construction'.format(data['construction'], 's' if data['construction'] != 1 else ''))
         lines.append('\u2022 \U0001F4DD {} more site{} planned'.format(data['permit'], 's' if data['permit'] != 1 else ''))
     elif option == 'noemoji':
@@ -50,27 +58,27 @@ def formatStats(data, option=''):
     return lines
 
 # Read # of days/period parameter
-beginOn = date.today() - timedelta(7)
-endBy = date.today()
+beginOn = today() - timedelta(7)
+endBy = today()
 period = 'Weekly'
 for x in sys.argv:
     if x.isnumeric():
-        endBy = date.today()
+        endBy = today()
         beginOn = endBy - timedelta(int(x))
         if int(x) == 7:
             period = 'Weekly'
         else:
             period = 'Custom'
     elif 'quarter' in x.lower():
-        endBy = date.today().replace(day=1, month=(date.today().month - 1) // 3 * 3 + 1)
+        endBy = today().replace(day=1, month=(today().month - 1) // 3 * 3 + 1)
         beginOn = (endBy - timedelta(89)).replace(day=1)
         period = 'Quarterly'
     elif 'month' in x.lower():
-        endBy = date.today().replace(day=1)
+        endBy = today().replace(day=1)
         beginOn = (endBy - timedelta(28)).replace(day=1)
         period = 'Monthly'
     elif 'year' in x.lower():
-        endBy = date.today().replace(day=1, month=1)
+        endBy = today().replace(day=1, month=1)
         beginOn = endBy.replace(year=endBy.year-1)
         period = 'Annual'
 
@@ -85,7 +93,7 @@ report = {
     'expandedStalls': sum(c['stallCount'] - c['prevCount'] for c in changes if c['siteStatus'] == 'OPEN' and c['prevStatus'] == 'EXPANDING' and c['prevCount'] < c['stallCount']),
     'expanding': sum(1 for c in changes if c['siteStatus'] == 'EXPANDING' and c['prevStatus'] != 'EXPANDING'),
     'construction': sum(1 for c in changes if c['siteStatus'] == 'CONSTRUCTION' and c['prevStatus'] != 'CONSTRUCTION'),
-    'permit': sum(1 for c in changes if c['siteStatus'] == 'PERMIT' and c['prevStatus'] not in ['PLAN', 'PERMIT']),
+    'permit': sum(1 for c in changes if c['siteStatus'] in ['PLAN', 'PERMIT'] and c['prevStatus'] not in ['PLAN', 'PERMIT']),
     'regions': {}
 }
 
@@ -139,6 +147,7 @@ body = {
         else beginOn.strftime('%B %Y') if period == 'Monthly'
         else str(beginOn.year) if period == 'Annual'
         else beginOn.isoformat() + ' to ' + (endBy - timedelta(1)).isoformat(),
+    'scope': ' Global' if period in ['Quarterly', 'Annual'] else '',
     'worldwide': '<br>'.join(formatStats(report)),
     'regional': '<br>'.join(formatStats(report, 'region')),
     'national': '<br>'.join(formatStats(report, 'country'))
@@ -151,7 +160,7 @@ if configProps.keys() & {'smtp.host', 'smtp.port', 'smtp.user', 'smtp.password',
     msg['Subject'] = '{} Supercharger Stats: {}'.format(period, body['datespan'])
     msg['From'] = configProps['smtp.user']
     msg['To'] = configProps['admin.email.address']
-    msg.add_alternative("""<!DOCTYPE html><html><body><p>supercharge.info Global stats for {datespan}:</p><p>{worldwide}</p>
+    msg.add_alternative("""<!DOCTYPE html><html><body><p>supercharge.info{scope} stats for {datespan}:</p><p>{worldwide}</p>
             <p>Regional stats for {datespan}:</p><p>{regional}</p>
             <p>National stats for {datespan}:</p><p>{national}</p></body></html>""".format(**body), subtype='html')
 

@@ -3,7 +3,7 @@ package com.redshiftsoft.mail;
 import com.redshiftsoft.tesla.web.mvc.userconfig.UserConfigFromDTOFunction;
 import com.redshiftsoft.util.ThreadUtils;
 
-import javax.annotation.PreDestroy;
+import jakarta.annotation.PreDestroy;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;

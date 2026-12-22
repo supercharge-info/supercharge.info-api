@@ -8,7 +8,7 @@ import com.redshiftsoft.tesla.web.mvc.Mvc_IT;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.time.format.DateTimeFormatter;
 import java.time.LocalDate;
 import java.util.Collections;

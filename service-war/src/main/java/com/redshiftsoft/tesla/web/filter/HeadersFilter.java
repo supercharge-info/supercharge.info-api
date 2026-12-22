@@ -3,9 +3,9 @@ package com.redshiftsoft.tesla.web.filter;
 import com.redshiftsoft.tesla.dao.dbinfo.DBInfoDAO;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.Resource;
-import javax.servlet.*;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.annotation.Resource;
+import jakarta.servlet.*;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**

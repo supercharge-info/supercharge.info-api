@@ -5,7 +5,7 @@ import com.redshiftsoft.mail.MailSender;
 import com.redshiftsoft.tesla.dao.user.User;
 import com.redshiftsoft.tesla.dao.user.UserResetPwdDAO;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 
 public abstract class VerifyMailSender {
 

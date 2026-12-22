@@ -8,7 +8,7 @@ import com.redshiftsoft.tesla.web.mvc.site.StallsDTO;
 
 import org.springframework.stereotype.Component;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.util.List;
 
 import static com.redshiftsoft.util.StringTools.isEmpty;

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Run by certbot after it renews any certificate, so Apache starts using the
+# new one. Needed because the certificates come from the dns-cloudflare
+# plugin, not certbot's Apache plugin, which used to reload Apache itself.
+systemctl reload apache2

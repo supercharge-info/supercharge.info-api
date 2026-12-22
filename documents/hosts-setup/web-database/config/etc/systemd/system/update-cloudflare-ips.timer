@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly update of Cloudflare IP ranges for Apache
+
+[Timer]
+OnCalendar=Sun *-*-* 04:20:00 UTC
+RandomizedDelaySec=1h
+# If the server was off at that time, run when it next starts.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -78,6 +78,10 @@ systemctl restart ssh
 #-------------------------------------------------------------------------------------
 apt-get install postgresql postgresql-client
 
+# For the Python scripts in scripts/ (networkStats.py etc.), which read the
+# database directly.
+apt-get install python3-psycopg2
+
 sudo -u postgres psql postgres
 
 \password postgres

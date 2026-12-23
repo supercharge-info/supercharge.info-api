@@ -4,17 +4,21 @@ import psycopg2
 import psycopg2.extras
 import re
 import smtplib
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
+
+# Cloudflare's Browser Integrity Check rejects Python's default User-Agent
+# ("Python-urllib/3.x") with HTTP 403 (error 1010), so send our own.
+USER_AGENT = 'supercharge.info-scripts/1.0'
+
+def getJson(url):
+    with urlopen(Request(url, headers={'User-Agent': USER_AGENT}), timeout=60) as response:
+        return json.loads(response.read())
 
 def getSites():
-    SITES_URL = 'https://supercharge.info/service/supercharge/allSites'
-    with urlopen(SITES_URL) as response:
-        return json.loads(response.read())
+    return getJson('https://supercharge.info/service/supercharge/allSites')
 
 def getChanges():
-    CHANGES_URL = 'https://supercharge.info/service/supercharge/allChanges'
-    with urlopen(CHANGES_URL) as response:
-        return json.loads(response.read())
+    return getJson('https://supercharge.info/service/supercharge/allChanges')
 
 def parseConnectionStr(dbHost):
     result = re.match(r'jdbc:(?P<protocol>.+)://(?P<hostname>[^:/]+)(?::(?P<port>\d+))?(?:/(?P<database>[^?]+))?', dbHost)

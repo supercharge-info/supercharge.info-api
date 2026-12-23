@@ -125,7 +125,10 @@ chown www-data:www-data /var/www
 chown tomcat:www-data /var/www/supercharge.info
 chmod -R ug+rwx /var/www/
 
-# copy host config to /etc/apache2/sites-available
+# Site config. 000-default.conf holds the virtual hosts and is enabled by
+# default; the prod and test files are pulled in by its Include lines, so
+# don't a2ensite them.
+install -o root -g root -m 644 config/etc/apache2/sites-available/*.conf /etc/apache2/sites-available/
 
 # Real visitor IPs in the logs for requests through Cloudflare (mod_remoteip).
 # The access logs use the combined_realip format defined in this config, so set

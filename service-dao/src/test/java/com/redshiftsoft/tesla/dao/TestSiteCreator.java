@@ -5,7 +5,7 @@ import com.redshiftsoft.tesla.dao.site.*;
 import com.redshiftsoft.util.RandomUtils;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;

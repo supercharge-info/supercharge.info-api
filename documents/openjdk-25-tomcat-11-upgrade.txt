@@ -1,0 +1,109 @@
+================================================================================
+ supercharge.info-api: upgrade to OpenJDK 25, Tomcat 11 and Spring 7
+================================================================================
+
+From: OpenJDK 14, Tomcat 9.0.45, Spring 5.3, Ubuntu 20.04
+To:   OpenJDK 25, Tomcat 11.0,   Spring 7.1, Ubuntu 26.04
+
+Status (2026-12-19): code, build and server config changes are made and tested
+locally. Not yet done: the Docker image, the Ubuntu 26.04 host, and the test
+and prod deploys (section 4).
+
+
+--------------------------------------------------------------------------------
+1. WHY THESE VERSIONS
+--------------------------------------------------------------------------------
+
+  - Tomcat 9 support ends on 31 March 2027.
+  - Tomcat 10.1 is still supported, but it pairs with Spring 6.2, whose free
+    support ended in June 2026.
+  - Spring 7 needs Servlet 6.1, which means Tomcat 11 or newer. Free support
+    for Spring Framework 7.1 and Spring Security 7.2 runs to the end of 2027.
+  - Spring 7 recommends JDK 25 for production. On Ubuntu 26.04, openjdk-25 is
+    in "main" and openjdk-21 is in "universe".
+
+An intermediate version of this branch (commit 6fcf6c8) runs on JDK 21,
+Tomcat 9 and Spring 5.3.39. It can be used as a fallback.
+
+
+--------------------------------------------------------------------------------
+2. WHAT CHANGED
+--------------------------------------------------------------------------------
+
+Java code:
+  - javax.servlet, annotation, mail and activation -> jakarta.*
+  - com.sun.mail -> org.eclipse.angus.mail
+  - com.sun.syndication -> com.rometools.rome
+  - FeedController: copy the entry list, because Rome 2 has stricter types
+  - WebConfiguration: @EnableGlobalMethodSecurity -> @EnableMethodSecurity, and
+    add @Configuration, which @EnableWebSecurity no longer includes
+
+Build (pom.xml):
+  - maven.compiler.release 25
+  - maven.compiler.parameters true. Spring needs parameter names for
+    @RequestParam and @PathVariable; without this, some endpoints fail at
+    runtime.
+  - Spring Framework 7.1.1, Spring Security 7.2.1, JUnit 6.1.3
+  - jakarta.servlet-api 6.1.0, jakarta.annotation-api 3.0.0, angus-mail 2.0.5,
+    com.rometools:rome 2.1.2
+  - Removed the unused JSP and JSTL dependencies
+
+Tests:
+  - StatsDAO_UT.getYtdAdditions uses local noon instead of UTC midnight, so it
+    passes in US timezones
+  - AddressDAO_UT.update waits 5 ms so the timestamps always differ
+
+Server files: JAVA_HOME in both Tomcat service files, Java and Tomcat versions
+in host-setup.txt, the Dockerfile base image, and the README.
+
+
+--------------------------------------------------------------------------------
+3. TEST RESULTS
+--------------------------------------------------------------------------------
+
+Tested on Temurin JDK 25.0.5.1, Tomcat 11.0.30, macOS, PostgreSQL 18.
+
+  - All 274 tests pass in America/New_York and UTC.
+  - Known issue: StatsDAO_UT getYtdEdits_editorToday and getYtdLogins fail in
+    Asia/Tokyo. They failed there before these changes too.
+  - Compared 305 requests with the Tomcat 9 version across anonymous, bad
+    cookie, no-role, feature and editor users. Logins, permissions, saves and
+    data matched.
+
+Differences from the Tomcat 9 version:
+  - URLs with a trailing slash, such as /allSites/, now return 404. The main
+    and admin sites don't use them; other API clients might.
+  - The cookie that clears a login has only Expires (in 1970), not Max-Age=0.
+    Browsers treat it the same way.
+  - The Atom feed has one less blank line. Its content is the same.
+
+Not tested: the Docker image, Ubuntu, forum login, mail over STARTTLS, and
+Tesla page scraping. Mail without STARTTLS was checked with a fake server.
+
+
+--------------------------------------------------------------------------------
+4. ROLLOUT
+--------------------------------------------------------------------------------
+
+  1. Check the Apache access logs for API requests ending in a slash.
+  2. Run ./start.sh with Docker to check the image.
+  3. On the Ubuntu 26.04 host, follow host-setup.txt. Check for a newer Tomcat
+     11.0.x first: downloads.apache.org only keeps recent releases.
+     Run "systemctl daemon-reload" after copying the service files.
+  4. ./release.sh, then ./deploy.sh test <version>. This WAR only runs on
+     Tomcat 11 with Java 25; don't deploy it to the old Tomcat 9 server.
+  5. On test, check the Tomcat logs, then try login, site editing, the feed,
+     forum login, a password reset email and the validation/scrape pages.
+  6. ./deploy.sh prod <version>. Keep the old server until prod is stable.
+
+
+--------------------------------------------------------------------------------
+5. LATER
+--------------------------------------------------------------------------------
+
+  - Jackson 3: Spring plans to remove Jackson 2 support in 7.2. Move to
+    Jackson 3 before upgrading to Spring 7.2. About 30 files use Jackson.
+  - DefaultMethodSecurityExpressionHandler.setDefaultRolePrefix, used in
+    WebConfiguration, is deprecated and will need replacing.
+  - Mockito warns that future JDKs will block it from attaching itself. Adding
+    it as a -javaagent in surefire fixes that.

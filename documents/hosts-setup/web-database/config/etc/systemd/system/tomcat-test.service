@@ -1,6 +1,7 @@
 [Unit]
 Description=Tomcat Test
-After=syslog.target network.target
+After=network.target postgresql.service
+Wants=postgresql.service
 
 [Service]
 Type=forking
@@ -9,9 +10,9 @@ User=tomcat_test
 Group=tomcat_test
 
 Environment="CATALINA_PID=/home/tomcat_test/latest/tomcat-run.pid"
-Environment="JAVA_HOME=/usr/lib/jvm/java-14-openjdk-amd64/"
+Environment="JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64/"
 Environment="CATALINA_HOME=/home/tomcat_test/latest/"
-Environment="CATALINA_OPTS=-Xmx250M -Dapi.config.location=/home/tomcat_test/config-test.properties"
+Environment="CATALINA_OPTS=-Xmx250M -Duser.timezone=America/New_York -Dapi.config.location=/home/tomcat_test/config-test.properties"
 
 ExecStart=/home/tomcat_test/latest/bin/startup.sh
 ExecStop=/home/tomcat_test/latest/bin/shutdown.sh

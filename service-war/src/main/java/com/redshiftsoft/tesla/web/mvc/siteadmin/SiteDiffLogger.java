@@ -10,7 +10,7 @@ import com.redshiftsoft.tesla.dao.user.User;
 import com.redshiftsoft.util.StringTools;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.time.Instant;
 import java.util.Objects;
 

@@ -20,10 +20,11 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -114,7 +115,8 @@ public class StatsDAO_UT {
         roleDAO.insert(user.getId(), List.of("editor", "feature"));
         jdbcTemplate.update("update user_role set created_date = now() - interval'1 year'");
 
-        Instant changeDate = Instant.ofEpochSecond(now.minusYears(1).plusDays(1).toEpochDay() * 86400);
+        // Noon local time, so the change lands on this date in every timezone
+        Instant changeDate = now.minusYears(1).plusDays(1).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant();
         SiteChange siteChange1 = new SiteChange(siteIn.getId(), user.getId(), 1, "fieldName1", "oldValue1", "newValue1", changeDate);
         // These should be ignored as we measure sites created, not edited
         SiteChange siteChange2 = new SiteChange(siteIn.getId(), user.getId(), 2, "fieldName2", "oldValue2", "newValue2", changeDate);

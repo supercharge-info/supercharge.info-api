@@ -20,7 +20,7 @@ import com.redshiftsoft.util.RandomUtils;
 import com.redshiftsoft.util.StringTools;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;

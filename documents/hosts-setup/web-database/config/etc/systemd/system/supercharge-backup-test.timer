@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily backup of the supercharge.info test database
+
+[Timer]
+OnCalendar=*-*-* 23:45:00 UTC
+# If the server was off at that time, run the backup when it next starts.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

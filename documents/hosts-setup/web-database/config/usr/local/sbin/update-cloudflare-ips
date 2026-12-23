@@ -1,0 +1,53 @@
+#!/bin/bash
+#
+# Download Cloudflare's IP ranges into /etc/apache2/cloudflare-ips.txt, the
+# trusted proxy list used by remoteip-cloudflare.conf and by
+# cloudflare-firewall, and reload both if the list changed. Run as root by
+# update-cloudflare-ips.service.
+#
+# The current list is kept unless the download is complete and valid, and the
+# old list is put back if Apache rejects the new config.
+#
+set -euo pipefail
+
+list=/etc/apache2/cloudflare-ips.txt
+
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+
+{
+    curl -fsS --max-time 30 https://www.cloudflare.com/ips-v4
+    echo
+    curl -fsS --max-time 30 https://www.cloudflare.com/ips-v6
+    echo
+} | tr -d '\r' | grep -v '^[[:space:]]*$' > "$tmp" || true
+
+# Every line must be an address range, with both IPv4 and IPv6 present.
+v4=$(grep -cE '^[0-9]{1,3}(\.[0-9]{1,3}){3}/[0-9]{1,2}$' "$tmp" || true)
+v6=$(grep -cE '^[0-9a-fA-F:]+:[0-9a-fA-F:]*/[0-9]{1,3}$' "$tmp" || true)
+total=$(wc -l < "$tmp" | tr -d ' ')
+if [ "$v4" -lt 1 ] || [ "$v6" -lt 1 ] || [ $((v4 + v6)) -ne "$total" ]; then
+    echo "download looks wrong ($v4 IPv4, $v6 IPv6, $total lines); keeping $list" >&2
+    exit 1
+fi
+
+if [ -f "$list" ] && cmp -s "$tmp" "$list"; then
+    echo "unchanged: $v4 IPv4 and $v6 IPv6 ranges"
+    exit 0
+fi
+
+[ -f "$list" ] && cp -p "$list" "$list.previous"
+install -o root -g root -m 644 "$tmp" "$list"
+
+if ! apachectl configtest; then
+    echo "apache rejected the new list; restoring the previous one" >&2
+    if [ -f "$list.previous" ]; then
+        cp -p "$list.previous" "$list"
+    fi
+    exit 1
+fi
+
+# Reload only if running; a stopped Apache or firewall stays stopped.
+systemctl try-reload-or-restart apache2
+systemctl try-reload-or-restart cloudflare-firewall.service
+echo "updated $list: $v4 IPv4 and $v6 IPv6 ranges"

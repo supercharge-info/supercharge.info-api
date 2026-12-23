@@ -1,0 +1,82 @@
+#!/bin/bash
+#
+# Allow HTTP and HTTPS (TCP 80 and 443) only from Cloudflare, so the site
+# can't be reached by going around Cloudflare to the server's IP. Uses the
+# same list as Apache's mod_remoteip: /etc/apache2/cloudflare-ips.txt.
+#
+# Extra addresses (e.g. your own, for testing without Cloudflare) can go in
+# /etc/apache2/other-allowed-ips.txt, one address or range per line; # starts
+# a comment.
+#
+# Only ports 80 and 443 are affected; SSH and everything else are untouched.
+# The rules live in their own nftables table, inet cloudflare_only, and work
+# alongside ufw: a packet must be allowed by both.
+#
+# Run by cloudflare-firewall.service. "systemctl stop cloudflare-firewall"
+# removes the table and opens the ports to everyone again.
+#
+set -euo pipefail
+
+list=/etc/apache2/cloudflare-ips.txt
+allow=/etc/apache2/other-allowed-ips.txt
+
+ranges() {
+    # All addresses from the list and the optional allow file, without
+    # comments or blank lines.
+    local files=("$list")
+    [ -f "$allow" ] && files+=("$allow")
+    cat "${files[@]}" | sed -e 's/#.*//' -e 's/[[:space:]]//g' | grep -v '^$' || true
+}
+
+if [ ! -s "$list" ]; then
+    echo "$list is missing or empty; leaving the firewall as it is" >&2
+    exit 1
+fi
+
+v4=$(ranges | grep -E '^[0-9.]+(/[0-9]+)?$' | paste -sd, - || true)
+v6=$(ranges | grep -E '^[0-9a-fA-F:]+(/[0-9]+)?$' | grep : | paste -sd, - || true)
+
+# Never load a table with an empty Cloudflare set: it would block all web
+# traffic.
+if [ -z "$v4" ] || [ -z "$v6" ]; then
+    echo "no IPv4 or no IPv6 ranges in $list; leaving the firewall as it is" >&2
+    exit 1
+fi
+
+rules=$(mktemp)
+trap 'rm -f "$rules"' EXIT
+
+# Creating, deleting and re-creating the table in one file makes the change a
+# single transaction: there is no moment without rules, and if anything in
+# the file is wrong nothing changes.
+cat > "$rules" <<NFT
+table inet cloudflare_only
+delete table inet cloudflare_only
+table inet cloudflare_only {
+    set allowed4 {
+        type ipv4_addr
+        flags interval
+        auto-merge
+        elements = { $v4 }
+    }
+    set allowed6 {
+        type ipv6_addr
+        flags interval
+        auto-merge
+        elements = { $v6 }
+    }
+    chain input {
+        type filter hook input priority filter - 1; policy accept;
+        # Only TCP 80/443 is filtered here; every other packet (SSH, DNS
+        # replies, ICMP, ...) passes through to ufw untouched.
+        iif "lo" accept
+        tcp dport { 80, 443 } ip saddr @allowed4 accept
+        tcp dport { 80, 443 } ip6 saddr @allowed6 accept
+        tcp dport { 80, 443 } counter drop
+    }
+}
+NFT
+
+nft -c -f "$rules"
+nft -f "$rules"
+echo "web ports open to $(tr ',' '\n' <<< "$v4" | wc -l | tr -d ' ') IPv4 and $(tr ',' '\n' <<< "$v6" | wc -l | tr -d ' ') IPv6 ranges"

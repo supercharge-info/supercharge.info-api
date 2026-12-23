@@ -1,0 +1,20 @@
+[Unit]
+Description=Allow web ports (80, 443) only from Cloudflare
+Documentation=file:/usr/local/sbin/cloudflare-firewall
+# Load before the network comes up, and after anything that might flush the
+# whole nftables ruleset.
+DefaultDependencies=no
+Wants=network-pre.target
+Before=network-pre.target shutdown.target
+After=local-fs.target nftables.service ufw.service
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/cloudflare-firewall
+ExecReload=/usr/local/sbin/cloudflare-firewall
+ExecStop=-/usr/sbin/nft delete table inet cloudflare_only
+
+[Install]
+WantedBy=sysinit.target

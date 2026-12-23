@@ -3,7 +3,7 @@
 #
 # Base image details: https://hub.docker.com/_/tomcat
 #-------------------------------------------------------------------
-FROM tomcat:9.0
+FROM tomcat:11.0-jdk25-temurin
 
 # Load the war file into tomcat webapp folder
 COPY service-war/target/service-war-*.war webapps/service.war

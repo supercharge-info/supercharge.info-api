@@ -6,7 +6,7 @@ API for https://supercharge.info
 
 ## Local Setup
 
-1. Java 14
+1. Java 25
 2. Maven
 3. Docker
 

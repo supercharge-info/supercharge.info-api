@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up the supercharge.info test database
+After=postgresql.service
+
+[Service]
+Type=oneshot
+# Backups contain user email addresses and password hashes: owner-only files.
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/usr/local/sbin/supercharge-db-backup test test /home/tomcat_test/database-backup 30

@@ -4,7 +4,7 @@ import com.redshiftsoft.tesla.dao.BaseDAO;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.time.Instant;

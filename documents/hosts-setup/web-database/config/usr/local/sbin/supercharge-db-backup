@@ -1,0 +1,41 @@
+#!/bin/bash
+#
+# Back up the supercharge schema of one database and remove old backups.
+# Run as root by the supercharge-backup-prod and supercharge-backup-test
+# systemd services.
+#
+# Usage: supercharge-db-backup <database> <name> <backup-dir> <keep-days>
+#
+#   database    PostgreSQL database to dump, e.g. postgres or test
+#   name        label used in the file name, e.g. prod or test
+#   backup-dir  folder to write to; backups get the same owner as the folder
+#   keep-days   backups older than this many days are deleted
+#
+set -euo pipefail
+
+if [ $# -ne 4 ]; then
+    echo "usage: $0 <database> <name> <backup-dir> <keep-days>" >&2
+    exit 2
+fi
+
+db=$1
+name=$2
+dir=$3
+keep_days=$4
+
+file="$dir/supercharge-$name-$(date --iso).sql.gz"
+tmp="$file.partial"
+trap 'rm -f "$tmp"' EXIT
+
+# Dump as the postgres user, which can always connect through the local socket.
+# pipefail makes the service fail if pg_dump fails, not just gzip.
+runuser -u postgres -- pg_dump "$db" --schema=supercharge | gzip > "$tmp"
+
+# Give the backup the folder's owner (tomcat or tomcat_test), then put it in
+# place. Only complete backups ever get the final name.
+chown --reference="$dir" "$tmp"
+mv -f "$tmp" "$file"
+echo "wrote $file ($(du -h "$file" | cut -f1))"
+
+# Remove old backups only after a successful one, and only this script's files.
+find "$dir" -maxdepth 1 -type f -name "supercharge-$name-*.sql.gz" -mtime +"$keep_days" -print -delete
